@@ -1,0 +1,43 @@
+
+name: tcds
+
+x-common: &common
+  image: postgres:17-bookworm
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER:-tcds}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set password in .env}
+    POSTGRES_DB: ${POSTGRES_DB:-tcds}
+  command:
+    - postgres
+    - -c
+    - config_file=/etc/postgresql/tcds.conf
+  networks:
+    - tcds_net
+
+services:
+  primary:
+    <<: *common
+    ports:
+      - "127.0.0.1:${PRIMARY_PORT:-5433}:5432"
+    volumes:
+      - primary_pgdata:/var/lib/postgresql/data
+      - ./config/postgresql.conf:/etc/postgresql/tcds.conf:ro
+      - ./sql/00_schema.sql:/docker-entrypoint-initdb.d/00_schema.sql:ro
+
+  replica:
+    <<: *common
+    ports:
+      - "127.0.0.1:${REPLICA_PORT:-5434}:5432"
+    volumes:
+      - replica_pgdata:/var/lib/postgresql/data
+      - ./config/postgresql.conf:/etc/postgresql/tcds.conf:ro
+      - ./sql/00_schema.sql:/docker-entrypoint-initdb.d/00_schema.sql:ro
+
+networks:
+  tcds_net:
+    driver: bridge
+
+volumes:
+  primary_pgdata:
+  replica_pgdata:
